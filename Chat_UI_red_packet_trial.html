@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Improved Intimate Chat UI v4</title>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    :root {
+      --bg: #f6f2f4;
+      --surface: rgba(55, 53, 53, 0.84);
+      --text: #443f42;
+      --text-2: #7f7c7c;
+      --text-3: #a09097;
+      --accent-strong: #fdd0dc;
+      --accent-deep: #db9db0;
+      --accent-soft: #fdeff3;
+      --danger: #e68392;
+      --success: #bedfcc;
+      --shadow-xs: 0 2px 8px rgba(44, 27, 35, 0.04);
+      --shadow-sm: 0 8px 24px rgba(44, 27, 35, 0.06);
+      --shadow-md: 0 18px 38px rgba(44, 27, 35, 0.10);
+      --glass: blur(18px);
+      --top-h: 88px;
+      --nav-h: 84px;
+      --side: 16px;
+      --avatar-size: 45px;
+      --avatar-crop: center 32%;
+      --avatar-fill: linear-gradient(180deg, #fff7f9 0%, #fdeff3 100%);
+      --font: "PingFang SC", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at top left, rgba(226, 226, 226, 0.55), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(232, 226, 244, 0.55), transparent 34%),
+        #eae6ea;
+      font-family: var(--font);
+      color: var(--text);
+      padding: 24px;
+    }
+
+    .phone {
+      width: 390px;
+      height: 844px;
+      background:
+        linear-gradient(180deg, rgba(254, 255, 255, 0.7), rgba(255, 254, 254, 0.45)),
+        linear-gradient(180deg, #fcfafb 0%, #fff8fb 56%, #f6f2f4 100%);
+      border-radius: 42px;
+      border: 8px solid #f7f4f5;
+      box-shadow: 0 30px 80px rgba(44, 27, 35, 0.16);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      opacity: 0; pointer-events: none;
+      transition: opacity .28s ease;
+    }
+    .screen.active { opacity: 1; pointer-events: auto; }
+
+    .scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: calc(var(--nav-h) + 18px);
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .scroll::-webkit-scrollbar { display: none; }
+
+    .topbar {
+      height: var(--top-h);
+      padding: 0 var(--side) 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 245, 249, 0.78));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.32);
+    }
+    .topbar .back-btn {
+      position: absolute;
+      left: var(--side);
+      bottom: 14px;
+    }
+    .topbar-title { display: flex; flex-direction: column; gap: 4px; }
+    .topbar-title h1 {   position: absolute; left: 50% ;  bottom: 16px; transform: translateX(-50%); text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
+    .topbar-title p { font-size: 12px; color: var(--text-3); }
+
+    .icon-btn, .nav-item, .chat-card, .module-card, .post-card { cursor: pointer; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 18px;
+      display: grid; place-items: center;
+      color: var(--text-2);
+      background: rgba(255,255,255,0.55);
+      box-shadow: var(--shadow-xs);
+      border: 1px solid rgba(255,255,255,0.7);
+      font-size: 20px;
+    }
+    .row { display: flex; align-items: center; }
+    .gap8 { gap: 8px; }
+    .gap10 { gap: 10px; }
+
+    .search {
+      margin: 10px var(--side) 14px;
+      height: 40px;
+      border-radius: 21px;
+      background: rgba(255,255,255,0.74);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      color: var(--text-3);
+      box-shadow: var(--shadow-xs);
+      border: 1px solid rgba(255,255,255,0.84);
+      font-size: 14px;
+    }
+    .section-label {
+      font-size: 12px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 10px;
+      padding: 0 var(--side);
+    }
+    .chips {
+      display: flex; gap: 10px; overflow-x: auto;
+      padding: 0 var(--side) 14px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      white-space: nowrap;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: #fff5f8fa;
+      color: var(--text-2);
+      font-size: 13px;
+      box-shadow: 0 4px 10px rgba(44, 27, 35, 0.10), 0 2px 5px rgba(44, 27, 35, 0.04);
+      border: none;
+    }
+    .chip.active {
+      background: #fff5f8fa;
+      color: var(--text-2);
+      box-shadow: 0 4px 10px rgba(54, 36, 45, 0.12), 0 2px 5px rgba(44, 27, 35, 0.05);
+    }
+
+    .chat-list {
+      padding: 0 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .chat-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      margin: 0;
+      border-radius: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      overflow: visible;
+      position: relative;
+    }
+    .chat-card.featured {
+      background: transparent;
+      box-shadow: none;
+    }
+    .list-divider {
+      height: 1px;
+      background: rgba(93, 82, 88, 0.10);
+      margin-left: 16px;
+      margin-right: 16px;
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+    .avatar,
+    .chat-header-avatar,
+    .msg-avatar,
+    .profile-avatar {
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+      .avatar-wrap {
+     position: relative;
+     width: var(--avatar-size);
+     height: var(--avatar-size);
+    }
+    .avatar {
+      width: var(--avatar-size); height: var(--avatar-size);
+      position: relative;
+      box-shadow: none;
+      background: var(--avatar-fill);
+      display: grid; place-items: center;
+      font-weight: 700; color: var(--accent-deep);
+      font-size: 15px;
+      line-height: 1;
+      z-index: 2;
+    }
+  
+    .avatar img,
+    .chat-header-avatar img,
+    .msg-avatar img,
+    .profile-avatar img,
+    .moments-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: var(--avatar-crop);
+      border-radius: inherit;
+      display: block;
+    }
+    .chat-header-avatar img {
+     object-position: center 20%;
+    }
+
+    .msg-avatar img {
+     object-position: center 28%;
+    }
+    .online {
+      width: 10px; height: 10px; border-radius: 50%;
+      position: absolute; right: 1px; bottom: 1px;
+      background: var(--success); border: 2px solid #fffffff5;
+      box-shadow: none;
+      z-index: 4;
+    }
+    .chat-list .avatar {
+      background: var(--avatar-fill);
+      border: none;
+      box-shadow: none;
+    }
+    .chat-list .avatar img {
+      object-position: center center;
+    }
+    .chat-main { flex: 1; min-width: 0; }
+    .chat-topline, .chat-bottomline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .chat-name {
+      font-size: 16px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px;
+      min-width: 0;
+    }
+    .chat-name .tag {
+      font-size: 10px; color: var(--accent-deep); background: var(--accent-soft);
+      padding: 3px 7px; border-radius: 999px; font-weight: 600;
+    }
+    .chat-time, .meta-small { font-size: 12px; color: var(--text-3); }
+    .chat-preview {
+      min-width: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-size: 13px; color: var(--text-2);
+      max-width: 220px;
+    }
+    .unread {
+      min-width: 20px; height: 20px; border-radius: 10px;
+      padding: 0 6px; background: var(--danger); color: white;
+      display: grid; place-items: center; font-size: 11px; font-weight: 700;
+    }
+
+    .bottom-nav {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      height: var(--nav-h);
+      background: rgba(255,255,255,0.78);
+      backdrop-filter: var(--glass);
+      -webkit-backdrop-filter: var(--glass);
+      border-top: 1px solid rgba(255,255,255,0.75);
+      display: grid; grid-template-columns: repeat(4,1fr);
+      padding-top: 10px;
+      z-index: 40;
+      transition: opacity .24s ease, transform .24s ease;
+    }
+    #screen-chat.active ~ .bottom-nav {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(120%);
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      color: var(--text-3);
+      font-size: 10px; font-weight: 600;
+    }
+    .nav-item i { font-size: 24px; }
+    .nav-item.active { color: var(--text); }
+    .nav-item.active i { color: var(--accent-strong); }
+
+    .chat-screen-bg {
+      background:
+        radial-gradient(circle at top right, rgba(242, 196, 210, .30), transparent 30%),
+        radial-gradient(circle at bottom left, rgba(225, 217, 241, .24), transparent 34%),
+        linear-gradient(180deg, #ffffff 0%, #f8f3f5 35%, #f6f1f3 100%);
+    }
+    .pattern-layer {
+      position: absolute; inset: 88px 0 86px 0; pointer-events: none; opacity: .22;
+      background-image:
+        radial-gradient(circle at 16px 16px, rgba(243,168,185,0.25) 0 2px, transparent 2.5px),
+        radial-gradient(circle at 48px 48px, rgba(212,192,224,0.18) 0 2px, transparent 2.5px);
+      background-size: 64px 64px;
+    }
+    .chat-header-center {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px;
+    }
+    .chat-header-center h2 { font-size: 16px; font-weight: 700; }
+    .chat-header-left { align-items: flex-end; }
+    .chat-header-avatar,
+    .msg-avatar {
+      width: var(--avatar-size); height: var(--avatar-size);
+      background: var(--avatar-fill);
+      border: none;
+      box-shadow: none;
+    }
+    .chat-status {
+      font-size: 11px; color: var(--text-2);
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.72);
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-xs);
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+    .messages {
+      position: relative;
+      z-index: 1;
+      padding: 16px var(--side) 116px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .time-divider {
+      align-self: center;
+      font-size: 12px; color: var(--text-3);
+      padding: 6px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.55);
+      box-shadow: var(--shadow-xs);
+    }
+    .msg-row { display: flex; gap: 10px; align-items: flex-end; max-width: 100%; }
+    .msg-row.right { flex-direction: row-reverse; }
+    .bubble-stack { max-width: 69%; display: flex; flex-direction: column; gap: 6px; }
+    .msg-row.right .bubble-stack { align-items: flex-end; }
+    .quote-bubble {
+      width: fit-content; max-width: 100%;
+      font-size: 10px; color: var(--text-3);
+      background: transparent;
+      padding: 0;
+      border: none;
+      box-shadow: none;
+      position: relative;
+      line-height: 1.3;
+    }
+        .bubble {
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.45;
+      position: relative;
+      box-shadow:
+        inset 0 1.5px 3px rgba(255,255,255,0.7),
+        inset 0 -10px 5px rgba(150,150,150,0.1),
+        0 3px 4px rgba(0,0,0,0.15);
+      border: 1px solid #c4c4c4;
+      overflow: visible;
+    }
+
+    .bubble.left {
+      background: #f5f5f5;
+      color: #050f00;
+      margin-left: 5px;
+      box-shadow: 0 3px 4px rgba(0,0,0,0.12);
+
+    }
+
+    .bubble.left::before {
+      content: "";
+      position: absolute;
+      left: -2.6px;
+      bottom: 6px;
+      width: 4px;
+      height: 5px;
+      background: #f5f5f5;
+      border-left: 1px solid #c4c4c4;
+      border-bottom: 1px solid #c4c4c4;
+      box-shadow: 0 2px 3px rgba(0,0,0,0.08);
+
+      transform: rotate(35deg);
+      z-index: 0;
+    }
+    .bubble.right {
+      background: #ffeaed;
+      color: #050f00;
+      border-color: #b9b8b9;
+      margin-right:  5px;
+      box-shadow: 0 3px 4px rgba(0,0,0,0.12);
+    }
+    .bubble.right::before {
+      content: "";
+      position: absolute;
+      background-size: contain;
+      right: -2.8px;
+      bottom: 6px;
+      width: 4px;
+      height: 5px;
+      background: #ffeaed;
+      border-left: 1px solid #b9b8b9;
+      border-bottom: 1px solid #b9b8b9;
+      box-shadow: 0 2px 3px rgba(0,0,0,0.08);
+      transform: rotate(223deg);
+      z-index: 0;
+
+    }
+    .bubble.voice { display: flex; align-items: center; gap: 10px; min-width: 140px; }
+    .waves { display: flex; gap: 2px; align-items: center; }
+    .waves span { width: 3px; border-radius: 999px; background: currentColor; opacity: .75; }
+    .bubble.card {
+      width: 228px;
+      background: linear-gradient(180deg, #fff7f9, #ffffff);
+      color: var(--text);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 12px 28px rgba(213, 149, 169, 0.16), 0 3px 8px rgba(44, 27, 35, 0.05);
+      border: 1px solid #d1cac1;
+    }
+    .bubble.card::before { display: none; }
+    .card-title { font-size: 13px; color: var(--accent-deep); display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .card-money { font-size: 28px; font-weight: 800; color: #deabba; }
+    .card-note { font-size: 12px; color: var(--text-2); margin-top: 8px; }
+    .msg-meta { display: none; }
+
+    .input-bar {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      padding: 10px var(--side) 22px;
+      background: linear-gradient(180deg, rgba(246,241,243,0) 0%, rgba(246,241,243,0.76) 22%, rgba(246,241,243,0.96) 52%, rgba(246,241,243,0.99) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      z-index: 35;
+    }
+    .input-shell { display: flex; align-items: center; gap: 8px; }
+    .plus-pill, .send-pill {
+      width: 40px; height: 40px; border-radius: 20px;
+      display: grid; place-items: center;
+      background: rgba(255,255,255,0.92);
+      box-shadow: 0 6px 18px rgba(44, 27, 35, 0.05);
+      color: var(--text-2);
+      font-size: 22px;
+      border: 1px solid rgba(219, 210, 215, 0.92);
+      flex-shrink: 0;
+    }
+    .send-pill { display: none; }
+    .input-main {
+      flex: 1;
+      display: flex; align-items: center; gap: 10px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 22px;
+      background: rgba(255,255,255,0.94);
+      box-shadow: 0 8px 22px rgba(44,27,35,0.05), inset 0 1px 0 rgba(255,255,255,0.9);
+      border: 1px solid rgba(219, 210, 215, 0.92);
+    }
+    .input-main input { flex: 1; border: none; outline: none; background: transparent; font-size: 15px; color: var(--text); }
+    .input-main input::placeholder { color: var(--text-3); }
+    .input-icons { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 21px; }
+
+    .profile-cover {
+      position: relative; height: 270px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.02), rgba(0,0,0,0.18)), url('http://localhost/EasyImages2.0/i/2026/04/15/xtmtw4.jpg') center/cover;
+    }
+    .profile-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(246,242,244,.92) 100%); }
+    .profile-avatar {
+      position: absolute; left: var(--side); bottom: -34px;
+      width: 88px; height: 88px;
+      border: 4px solid rgba(246,242,244,0.96); box-shadow: var(--shadow-md); background: white; background: linear-gradient(
+           to bottom, rgba(246,242,244,0) 65%, rgba(246,242,244,1) 100% );}
+    .profile-body { padding: 44px var(--side) 20px; }
+    .profile-headline { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .profile-headline h2 {   margin-left: 20px; font-size: 26px; font-weight: 800; }
+    .soft-tag { padding: 5px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-deep); font-size: 12px; font-weight: 700; }
+    .profile-sub {  margin-left: 8px; color: var(--text-2); font-size: 14px; }
+    .profile-actions { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .pill-btn {
+      min-height: 44px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 14px; font-weight: 700; box-shadow: var(--shadow-xs);
+    }
+    .pill-btn.primary { background: linear-gradient(180deg, #f7b9c7, #ebced2); color: white; }
+    .pill-btn.secondary { background: rgba(255,255,255,0.84); color: var(--text); }
+    .module-list { padding: 0 var(--side) 18px; display: flex; flex-direction: column; gap: 12px; }
+    .module-card {
+      border-radius: 22px; padding: 16px; background: rgba(255,255,255,0.82);
+      border: 1px solid rgba(255,255,255,0.78); box-shadow: var(--shadow-sm);
+    }
+    .module-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .module-head h3 { font-size: 15px; font-weight: 800; }
+    .thumb-row { display: flex; gap: 8px; overflow-x: auto; }
+    .thumb-row::-webkit-scrollbar { display: none; }
+    .thumb { width: 86px; height: 86px; border-radius: 16px; overflow: hidden; flex-shrink: 0; background: #f2edf0; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .cell { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(93,82,88,0.08); font-size: 14px; }
+    .cell:last-child { border-bottom: none; }
+    .cell-left { display: flex; align-items: center; gap: 10px; color: var(--text); }
+    .cell-right { display: flex; align-items: center; gap: 6px; color: var(--text-3); }
+
+    .moments-hero {
+      position: relative; height: 280px;
+      background: url('http://localhost/EasyImages2.0/i/2026/04/15/xphmij.jpg') center/cover;
+      margin-bottom: 45px;
+    }
+    .moments-hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+        background: linear-gradient(
+           to bottom,
+         rgba(246,242,244,0) 65%,
+         rgba(246,242,244,1) 100%
+           );
+    }
+    .moments-profile {
+      position: absolute; right: var(--side); bottom: -38px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; z-index: 2; max-width: calc(100% - (var(--side) * 2));
+    }
+    .moments-profile-main {
+      display: flex; align-items: flex-end; gap: 12px;
+    }
+    .moments-profile-meta {
+      display: flex; align-items: flex-end; justify-content: flex-end; min-height: 72px;
+    }
+    .moments-profile .name { color: white; font-size: 18px; font-weight: 800; text-shadow: 0 2px 12px rgba(0,0,0,.24); padding-bottom: 10px; }
+   
+    
+    .moments-profile .signature {font-size: 11px;
+      line-height: 1.7;
+      transform: translateY(-6px); 
+      color: #6c686a;
+      text-shadow: none;
+      max-width: 228px;
+      text-align: right;
+      padding-right: 2px;
+      }
+    .moments-avatar {
+      width: 70px;
+      height: 70px;
+      border: 1px solid rgba(255,255,255,0.96);
+      box-shadow: yes;
+      background: var(--avatar-fill);
+    }
+    .feed { padding: 5px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .post-card {
+      padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.82);
+      border: 1px solid rgba(255,255,255,0.78); box-shadow: var(--shadow-sm);
+    }
+    .post-head { display: flex; gap: 10px; margin-bottom: 10px; }
+    .post-head .avatar { width: var(--avatar-size); height: var(--avatar-size); font-size: 15px; box-shadow: none; overflow: hidden; }
+    .post-author { font-size: 13px; font-weight: 800;  margin-top: 7px; }
+    .post-time { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .post-text { font-size: 15px; line-height: 1.6; color: var(--text); margin-bottom: 12px; }
+    .post-grid { display: grid; grid-template-columns: 1fr; gap: 8px; width: 78%; margin-bottom: 12px; }
+    .post-grid img { max-width: 250px; max-height: 250px;  width: auto; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 8px; display: block; }
+    .post-images-grid .realimag-image,
+    .post-images-grid .naiimag-image { max-width: 250px; max-height: 250px;  width: auto; height: auto; object-fit: contain; border-radius: 8px; display: block; }
+    .post-actions { display: flex; justify-content: flex-end; gap: 16px; color: var(--text-2); font-size: 20px;  margin-top: 18px;  margin-bottom: 10px; }
+    .interaction-box { padding: 10px 12px; border-radius: 16px; background: rgba(248,244,246,.88); font-size: 13px; line-height: 1.55; }
+    .likes-row {
+      color: var(--accent-deep); font-weight: 700; margin-bottom: 6px; padding-bottom: 6px;
+      border-bottom: 1px solid rgba(238, 225, 229, 0.05); display: flex; align-items: center; gap: 6px;
+    }
+    .comment-line { color: var(--text-2); margin-top: 4px; }
+    .comment-line strong { color: var(--text); }
+
+    .contact-list {
+      padding: 0 16px 14px;
+      display: flex; flex-direction: column;
+      background: rgba(255,255,255,0.76);
+      margin: 0 10px;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.78);
+      box-shadow: var(--shadow-xs);
+    }
+    .contact-list .avatar,
+     .contact-row .avatar {
+       width: 45px;
+       height: 45px;
+       flex: 0 0 45px;
+       border-radius: 50%;
+       overflow: hidden;
+      }
+
+     .contact-row .avatar img {
+       width: 100%;
+       height: 100%;
+       object-fit: cover;
+       object-position: center 32%;
+       display: block;
+      }
+
+    .contact-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 0; border-bottom: 1px solid rgba(93,82,88,0.08);
+    }
+    .contact-row:last-child { border-bottom: none; }
+    .contact-row .avatar { width: var(--avatar-size); height: var(--avatar-size); font-size: 15px; box-shadow: none; overflow: hidden; }
+    .contact-name { font-size: 15px; font-weight: 800; }
+   .center-title {
+    position: absolute;
+    left: 50%;
+    top: 45%;  
+    transform: translateX(-50%);
+    white-space: nowrap;
+    }
+
+  /* 👇 粘在这里 */
+  .setting-input-wrap {
+    margin-top: 2px;
+    padding-top: 2px;
+  }
+
+  .setting-input {
+    width: 100%;
+    min-height: 110px;
+    resize: none;
+    border: 1px solid rgba(219, 210, 215, 0.92);
+    border-radius: 18px;
+    background: rgba(255,255,255,0.78);
+    padding: 14px 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+    outline: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+  }
+
+  .setting-input::placeholder {
+    color: var(--text-3);
+  }
+
+  .setting-input:focus {
+    border-color: rgba(219, 157, 176, 0.9);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.7),
+      0 0 0 3px rgba(253, 208, 220, 0.18);
+  }
+
+  .setting-input-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+  }
+
+  .setting-save-btn {
+    min-width: 96px;
+    height: 38px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 19px;
+    background: #f6dce4;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 4px 10px rgba(44, 27, 35, 0.08);
+    cursor: pointer;
+  }
+
+  .setting-save-btn:active {
+    transform: scale(0.98);
+  }
+
+  /* ===== Red Packet UI trial：高级柔和红包卡片 ===== */
+  :root {
+    --red-packet-top: #dcc8c6;
+    --red-packet-mid: #e49691;
+    --red-packet-bottom: #f0bdb8;
+    --red-packet-gold: #fff1cf;
+  }
+
+  .red-packet {
+    width: 208px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: linear-gradient(
+      180deg,
+      var(--red-packet-top) 0%,
+      var(--red-packet-mid) 58%,
+      var(--red-packet-bottom) 100%
+    );
+    color: #ffffff;
+    box-shadow:
+      0 12px 26px rgba(130, 50, 45, 0.20),
+      inset 0 1px 0 rgba(255,255,255,0.22);
+    position: relative;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+
+  .red-packet::before {
+    content: "";
+    position: absolute;
+    left: -20%;
+    top: -44px;
+    width: 140%;
+    height: 96px;
+    border-radius: 0 0 50% 50%;
+    background: rgba(255,255,255,0.16);
+    pointer-events: none;
+  }
+
+  .red-packet::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 84% 24%, rgba(255,255,255,0.18) 0 2px, transparent 2.6px),
+      radial-gradient(circle at 12% 74%, rgba(255,255,255,0.10) 0 2px, transparent 2.6px);
+    pointer-events: none;
+  }
+
+  .red-packet-top {
+    position: relative;
+    z-index: 1;
+    padding: 10px 13px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .red-packet-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.94);
+    letter-spacing: 0.02em;
+  }
+
+  .red-packet-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: rgba(255,255,255,0.18);
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+  }
+
+  .red-packet-status {
+    font-size: 11px;
+    color: rgba(255,255,255,0.76);
+    white-space: nowrap;
+  }
+
+  .red-packet-main {
+    position: relative;
+    z-index: 1;
+    padding: 4px 14px 11px;
+  }
+
+  .red-packet-money {
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+  }
+
+  .red-packet-note {
+    margin-top: 13px;
+    font-size: 10px;
+    line-height: 1.55;
+    color: rgba(255,255,255,0.88);
+  }
+
+  .red-packet-footer {
+    position: relative;
+    z-index: 1;
+    padding: 7px 13px;
+    background: rgba(255,255,255,0.16);
+    border-top: 1px solid rgba(255,255,255,0.12);
+    font-size: 12px;
+    color: rgba(255,255,255,0.82);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .red-packet-action {
+    color: var(--red-packet-gold);
+    font-weight: 700;
+  }
+
+  .red-packet:active {
+    transform: scale(0.985);
+  }
+  
+  .red-packet.received {
+  background: linear-gradient(
+    180deg,
+    #e7a8a2 0%,
+    #d88984 58%,
+    #e0aaa5 100%
+  );
+  filter: saturate(0.9) brightness(0.98);
+}
+
+</style>
+  
+
+</head>
+<body>
+  <div class="phone">
+    <section id="screen-list" class="screen active">
+      <div class="topbar">
+        <div class="topbar-title">
+          <h1 class="center-title">消息</h1>
+        </div>
+        <div class="row gap8">
+          <div class="icon-btn back-btn"><i class="ph ph-caret-left"></i></div>
+          <div class="icon-btn"><i class="ph ph-plus"></i></div>
+        </div>
+      </div>
+      <div class="scroll">
+        <div class="search"><i class="ph ph-magnifying-glass"></i><span>搜索联系人、群聊或记录</span></div>
+        <div class="chips">
+          <div class="chip active">全部</div>
+          <div class="chip">未读 3</div>
+        </div>
+        <div class="section-label">最近聊天</div>
+        <div class="chat-list">
+          <div class="chat-card featured" onclick="go('screen-chat')">
+            <div class="avatar-wrap"><div class="avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vygarx.jpg" alt=""></div><span class="online"></span></div>
+            <div class="chat-main">
+              <div class="chat-topline">
+                <div class="chat-name">不言</div>
+                <div class="chat-time">14:20</div>
+              </div>
+              <div class="chat-bottomline">
+                <div class="chat-preview">[红包] 吃饭奖励，想要什么自己去买</div>
+                <div class="unread">2</div>
+              </div>
+            </div>
+          </div>
+          <div class="list-divider"></div>
+          <div class="chat-card">
+            <div class="avatar-wrap">  <div class="avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/w7zqex.jpg"></div><span class="online"></span></div>
+            <div class="chat-main">
+              <div class="chat-topline">
+                <div class="chat-name">江暮雪</div>
+                <div class="chat-time">昨天</div>
+              </div>
+              <div class="chat-bottomline">
+                <div class="chat-preview">我弟又开始了。。。</div>
+                
+              </div>
+            </div>
+          </div>
+          <div class="list-divider"></div>
+          <div class="chat-card">
+            <div class="avatar-wrap">  <div class="avatar">HJ</div><span class="online"></span></div>
+            <div class="chat-main">
+              <div class="chat-topline">
+                <div class="chat-name">不干正事</div>
+                <div class="chat-time">周二</div>
+              </div>
+              <div class="chat-bottomline">
+                <div class="chat-preview">江暮雨：又不吃饭了吗？姐姐</div>
+                
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-chat" class="screen chat-screen-bg">
+      <div class="pattern-layer"></div>
+      <div class="topbar" style="justify-content:space-between; position:relative;">
+        <div class="row gap10 chat-header-left">
+          <div class="icon-btn" onclick="go('screen-list')"><i class="ph ph-caret-left"></i></div>
+          <div class="avatar chat-header-avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vygarx.jpg" alt=""></div>
+        </div>
+        <div class="chat-header-center" onclick="go('screen-profile')">
+          <h2>不言</h2>
+          <div class="chat-status"><span class="status-dot"></span><span>在线</span></div>
+        </div>
+        <div class="icon-btn" onclick="go('screen-chat-settings')"><i class="ph ph-gear-six"></i></div>
+      </div>
+      <div class="scroll">
+        <div class="messages">
+          <div class="time-divider">今天 15:21</div>
+          <div class="msg-row left">
+            <div class="msg-avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vygarx.jpg" alt=""></div>
+            <div class="bubble-stack">
+              <div class="bubble left">在干嘛</div>
+            </div>
+          </div>
+          <div class="msg-row right">
+            <div class="msg-avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vwtnrl.jpg" alt=""></div>
+            <div class="bubble-stack">
+              <div class="quote-bubble">不言：在干嘛</div>
+              <div class="bubble right">玩呢</div>
+            </div>
+          </div>
+          <div class="msg-row left">
+            <div class="msg-avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vygarx.jpg" alt=""></div>
+            <div class="bubble-stack">
+              <div class="bubble left">饭又没好好吃？</div>
+              <div class="bubble left">给你点外卖要不要</div>
+              <div class="bubble left">波奇饭还是炒米粉</div>
+            </div>
+          </div>
+          <div class="msg-row right">
+            <div class="msg-avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vwtnrl.jpg" alt=""></div>
+            <div class="bubble-stack">
+              <div class="quote-bubble">不言：波奇饭还是炒米粉</div>
+              <div class="bubble right">波奇饭！！</div>
+              <div class="bubble right">你给我点就吃</div>
+            </div>
+          </div>
+          <div class="msg-row left">
+            <div class="msg-avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vygarx.jpg" alt=""></div>
+            <div class="bubble-stack">
+              <div class="bubble left voice">
+                <i class="ph-fill ph-speaker-high" style="color:var(--accent-deep);"></i>
+                <div class="waves"><span style="height:7px"></span><span style="height:12px"></span><span style="height:9px"></span><span style="height:15px"></span><span style="height:11px"></span></div>
+                <div style="margin-left:auto;font-size:12px;color:var(--text-3);">11''</div>
+              </div>
+              <div class="bubble left">那就好好吃饭。</div>
+            </div>
+          </div>
+          <div class="msg-row left">
+            <div class="msg-avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vygarx.jpg" alt=""></div>
+            <div class="bubble-stack">
+              <div class="red-packet">
+                <div class="red-packet-top">
+                  <div class="red-packet-title">
+                    <div class="red-packet-icon"><i class="ph-fill ph-gift"></i></div>
+                    <span>红包</span>
+                  </div>
+                  <div class="red-packet-status">待领取</div>
+                </div>
+                <div class="red-packet-main">
+                  <div class="red-packet-money">￥520.00</div>
+                  <div class="red-packet-note">吃饭奖励，想要什么自己去买</div>
+                </div>
+                <div class="red-packet-footer">
+                  <span>来自 不言</span>
+                  <span class="red-packet-action">领取</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="input-bar">
+        <div class="input-shell">
+          <div class="plus-pill"><i class="ph ph-plus"></i></div>
+          <div class="input-main">
+            <input placeholder="输入消息..." />
+            <div class="input-icons"><i class="ph ph-smiley"></i></div>
+          </div>
+          <div class="send-pill"><i class="ph ph-paper-plane-tilt"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-profile" class="screen">
+      <div class="topbar" style="position:absolute; width:100%; background:transparent; backdrop-filter:none; border-bottom:none;">
+        <div></div>
+      </div>
+      <div class="scroll" style="padding-bottom:20px;">
+        <div class="profile-cover"><div class="profile-overlay"></div><div class="profile-avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vwtnrl.jpg" alt=""></div></div>
+        <div class="profile-body">
+          <div class="profile-headline"><h2>言蹊</h2></div>
+          <div class="profile-sub">你的个人主页</div>
+          <div class="profile-actions">
+            <div class="pill-btn primary"><i class="ph ph-pencil-simple"></i><span>编辑资料</span></div>
+            <div class="pill-btn secondary"><i class="ph ph-image"></i><span>相册</span></div>
+            <div class="pill-btn secondary"><i class="ph ph-gear"></i><span>设置</span></div>
+          </div>
+        </div>
+        <div class="module-list">
+          <div class="module-card">
+            <div class="module-head"><h3>聊天与关系设置</h3><i class="ph ph-sliders-horizontal"></i></div>
+            <div class="cell"><div class="cell-left"><i class="ph ph-palette"></i><span>专属聊天主题</span></div><div class="cell-right"><span>淡淡の粉</span><i class="ph ph-caret-right"></i></div></div>
+             <div class="cell" onclick="go('screen-font-settings')">
+             <div class="cell-left">
+             <i class="ph ph-text-aa"></i><span>字体设置</span>
+             </div>
+             <div class="cell-right">
+             <span id="current-font-name">默认</span><i class="ph ph-caret-right"></i> </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+   
+    
+    <section id="screen-contacts" class="screen">
+      <div class="topbar">
+        <div class="topbar-title"><h1>联系人</h1></div>
+        <div class="icon-btn"><i class="ph ph-user-plus"></i></div>
+      </div>
+      <div class="scroll">
+        <div class="search"><i class="ph ph-magnifying-glass"></i><span>搜索联系人</span></div>
+        <div class="contact-list">
+          <div class="contact-row"><div class="avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vygarx.jpg" alt=""></div><div><div class="contact-name">不言</div></div></div>
+          <div class="contact-row"><div class="avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/xhrzzs.jpg"></div><div><div class="contact-name">江暮雨</div></div></div>
+          <div class="contact-row"><div class="avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/w7zqex.jpg"></div><div><div class="contact-name">江暮雪</div></div></div>
+          <div class="contact-row"><div class="avatar">MX</div><div><div class="contact-name">明熙</div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-moments" class="screen">
+      <div class="scroll" style="padding-top:0;">
+        <div class="moments-hero">
+          <div class="moments-profile">
+            <div class="moments-profile-main">
+              <div class="moments-profile-meta"><div class="name">言蹊</div></div>
+              <div class="avatar moments-avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vwtnrl.jpg" alt=""></div>
+            </div>
+            <div class="signature">★. ₊幸福時⸝⸝>ヮ<⸝⸝。⋆</div>
+          </div>
+        </div>
+        <div class="feed">
+          <div class="post-card">
+            <div class="post-head"><div class="avatar"><img src="http://localhost/EasyImages2.0/i/2026/04/15/vygarx.jpg" alt=""></div><div><div class="post-author">不言</div><div class="post-time">2 小时前 · 深圳湾</div></div></div>
+            <div class="post-text">某人又不好好吃饭</div>
+            <div class="post-images-grid"><img class="realimag-image" src="http://localhost/EasyImages2.0/i/2026/04/15/x5wibm.png" alt=""></div>
+            <div class="post-actions"><i class="ph ph-heart" onclick="toggleLike(this)"></i></i><i class="ph ph-chat-circle"></i><i class="ph ph-bookmark-simple"></i></div>
+            <div class="interaction-box">
+              <div class="likes-row"><i class="ph-fill ph-heart"></i><span>你、江暮雪、明熙 等 8 人赞了这条动态</span></div>
+              <div class="comment-line"><strong>江暮雨：</strong>是因为你没用</div>
+              <div class="comment-line"><strong>不言</strong> 回复 江暮雨<strong>：</strong>你又活得不耐烦了？</div>
+              <div class="comment-line"><strong>江暮雪</strong>回复 江暮雨<strong>：</strong>你说你惹他干嘛</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+<section id="screen-chat-settings" class="screen">
+      <div class="topbar">
+        <div class="icon-btn" onclick="go('screen-chat')">
+          <i class="ph ph-caret-left"></i>
+        </div>
+
+        <div class="topbar-title">
+          <h1>聊天设置</h1>
+        </div>
+
+        <div></div>
+      </div>
+
+      <div class="scroll">
+        <div class="module-list">
+          <div class="module-card">
+            <div class="cell">
+              <div class="cell-left">聊天背景</div>
+            </div>
+            <div class="cell" style="border-bottom: none;">
+              <div class="cell-left">角色设定</div>
+              </div>
+              <div class="setting-input-wrap">
+              <textarea class="setting-input" placeholder="输入角色设定..."></textarea>
+              <div class="setting-input-actions">
+              <button class="setting-save-btn">添加设定</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <nav class="bottom-nav">
+      <div class="nav-item active" onclick="navTab('screen-list', this)"><i class="ph-fill ph-chat-circle-dots"></i><span>消息</span></div>
+      <div class="nav-item" onclick="navTab('screen-contacts', this)"><i class="ph ph-users"></i><span>联系人</span></div>
+      <div class="nav-item" onclick="navTab('screen-moments', this)"><i class="ph ph-sparkle"></i><span>动态</span></div>
+      <div class="nav-item" onclick="navTab('screen-profile', this)"><i class="ph ph-user"></i><span>我的</span></div>
+    </nav>
+  </div>
+  <script>
+    function go(id) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+    function navTab(id, el) {
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.remove('active');
+        const icon = item.querySelector('i');
+        if (icon) icon.className = icon.className.replace('ph-fill ', 'ph ');
+      });
+      el.classList.add('active');
+      const activeIcon = el.querySelector('i');
+      if (activeIcon) activeIcon.className = activeIcon.className.replace('ph ', 'ph-fill ');
+      go(id);
+    }
+
+    const unreadChip = document.getElementById('unread-chip');
+    const unreadCount = document.querySelectorAll('.unread').length;
+
+    if (unreadChip) {
+      if (unreadCount > 0) {
+        unreadChip.classList.add('active');
+        unreadChip.innerText = `未读 ${unreadCount}`;
+      } else {
+        unreadChip.classList.remove('active');
+        unreadChip.innerText = '未读';
+      }
+    }
+</script>
+    
+</body>
+</html>

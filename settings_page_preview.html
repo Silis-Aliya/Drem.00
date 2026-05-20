@@ -1,0 +1,275 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings Page Preview</title>
+  <style>
+    :root {
+      --phone-w: 390px;
+      --phone-h: 844px;
+      --text-main: rgba(42, 40, 41, 0.78);
+      --text-soft: rgba(42, 40, 41, 0.48);
+      --line: rgba(42, 40, 41, 0.095);
+      --panel: rgba(255, 255, 255, 0.58);
+      --panel-strong: rgba(255, 255, 255, 0.72);
+      --shadow: 0 18px 42px rgba(42, 34, 38, 0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 30% 15%, rgba(255,255,255,0.86), transparent 35%),
+        linear-gradient(145deg, #ece9ee 0%, #f4f7f8 48%, #e9f5f4 100%);
+      color: var(--text-main);
+    }
+
+    .phone {
+      width: min(var(--phone-w), calc(100vw - 26px));
+      height: min(var(--phone-h), calc(100vh - 26px));
+      border-radius: 46px;
+      padding: 12px;
+      background: rgba(255,255,255,0.50);
+      border: 1px solid rgba(255,255,255,0.76);
+      box-shadow:
+        0 24px 80px rgba(42, 34, 38, 0.12),
+        inset 0 1px 0 rgba(255,255,255,0.86);
+    }
+
+    .screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 38px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 22% 8%, rgba(255,255,255,0.90), transparent 30%),
+        linear-gradient(180deg, rgba(247,248,251,0.96), rgba(239,248,248,0.94));
+      position: relative;
+    }
+
+    .settings-page {
+      height: 100%;
+      padding: 18px 18px 24px;
+      overflow: auto;
+    }
+
+    .settings-nav {
+      height: 46px;
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.70);
+      background: rgba(255,255,255,0.52);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.78);
+      color: var(--text-main);
+      display: grid;
+      place-items: center;
+    }
+
+    .nav-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-title {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 620;
+      letter-spacing: 0;
+      color: var(--text-main);
+    }
+
+    .settings-group {
+      border-radius: 22px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(255,255,255,0.82), transparent 42%),
+        linear-gradient(180deg, var(--panel-strong), var(--panel));
+      border: 1px solid rgba(255,255,255,0.76);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.82);
+      backdrop-filter: blur(18px) saturate(1.04);
+      -webkit-backdrop-filter: blur(18px) saturate(1.04);
+    }
+
+    .settings-row {
+      min-height: 56px;
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 38px 1fr auto;
+      align-items: center;
+      column-gap: 10px;
+      color: var(--text-main);
+      position: relative;
+    }
+
+    .settings-row + .settings-row::before {
+      content: "";
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 0;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .row-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.54);
+      border: 1px solid rgba(255,255,255,0.70);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.78);
+      color: rgba(42, 40, 41, 0.60);
+    }
+
+    .row-icon svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .row-title {
+      font-size: 14px;
+      line-height: 1.15;
+      font-weight: 520;
+      color: var(--text-main);
+    }
+
+    .row-note {
+      margin-top: 3px;
+      font-size: 10px;
+      line-height: 1.2;
+      color: var(--text-soft);
+    }
+
+    .row-value {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+
+    .chevron {
+      width: 14px;
+      height: 14px;
+      stroke: rgba(42, 40, 41, 0.35);
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .quiet-toggle {
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      padding: 3px;
+      background: rgba(42, 40, 41, 0.16);
+      box-shadow: inset 0 1px 2px rgba(42,40,41,0.06);
+    }
+
+    .quiet-toggle::after {
+      content: "";
+      display: block;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      margin-left: 18px;
+      background: rgba(255,255,255,0.92);
+      box-shadow: 0 2px 8px rgba(42,40,41,0.10);
+    }
+
+  </style>
+</head>
+<body>
+  <main class="phone">
+    <section class="screen">
+      <div class="settings-page">
+        <nav class="settings-nav" aria-label="设置导航">
+          <button class="nav-btn" type="button" aria-label="返回">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <div class="nav-title">设置</div>
+          <div aria-hidden="true"></div>
+        </nav>
+
+        <section class="settings-group" aria-label="API 设置">
+          <div class="settings-row">
+            <div class="row-icon">
+              <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+            </div>
+            <div>
+              <div class="row-title">API 设置</div>
+            </div>
+            <div class="row-value"><svg class="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
+          </div>
+          <div class="settings-row">
+            <div class="row-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 5v7"/><path d="M8 9v3a4 4 0 0 0 8 0V9"/><path d="M6 12a6 6 0 0 0 12 0"/><path d="M12 18v3M9 21h6"/></svg>
+            </div>
+            <div>
+              <div class="row-title">语音 API 设置</div>
+            </div>
+            <div class="row-value"><svg class="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
+          </div>
+        </section>
+
+        <section class="settings-group" aria-label="外观设置">
+          <div class="settings-row">
+            <div class="row-icon">
+              <svg viewBox="0 0 24 24"><path d="M7 4h10l2 5-7 11L5 9z"/><path d="M5 9h14"/></svg>
+            </div>
+            <div>
+              <div class="row-title">外观</div>
+              <div class="row-note">主屏幕外观、小组件</div>
+            </div>
+            <div class="row-value"><svg class="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
+          </div>
+        </section>
+
+        <section class="settings-group" aria-label="本地保存">
+          <div class="settings-row">
+            <div class="row-icon">
+              <svg viewBox="0 0 24 24"><path d="M6 5h12v16H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+            </div>
+            <div>
+              <div class="row-title">本地保存</div>
+            </div>
+            <div class="row-value">开启 <svg class="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
+
